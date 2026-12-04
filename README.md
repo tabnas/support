@@ -1,5 +1,13 @@
 # support
 
+<!-- tabnas-badges -->
+[![npm](https://tabnas.github.io/status/badges/support-npm.svg)](https://www.npmjs.com/package/@tabnas/support)
+[![CI](https://github.com/tabnas/support/actions/workflows/ci.yml/badge.svg)](https://github.com/tabnas/support/actions/workflows/ci.yml)
+[![go](https://tabnas.github.io/status/badges/support-go.svg)](https://pkg.go.dev/github.com/tabnas/support/go)
+[![crates.io](https://tabnas.github.io/status/badges/support-crate.svg)](https://crates.io/crates/tabnas-support)
+[![tabnas standard](https://tabnas.github.io/status/badges/support-standard.svg)](https://tabnas.github.io/status/)
+<!-- /tabnas-badges -->
+
 Shared test-support utilities for the **tabnas** parser system.
 
 Docs, guides, the error reference and the playground: **[tabnas.dev](https://tabnas.dev)**.
