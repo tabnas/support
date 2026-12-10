@@ -25,12 +25,14 @@
  *     its version must equal the lockfile's. A `npm update
  *     --package-lock-only` with no reinstall leaves the files agreeing while
  *     `npm test` still loads the old engine.
- *   - Sibling source (a symlink, or a copy of one): CI clones the sibling
- *     repos and link_siblings replaces the published copy with a link to
- *     ../parser/ts, so the lockfile is not what the TS side loads at all and
- *     its version legitimately runs ahead of the last publish. The lockfile
- *     is not compared against it — but the lock-vs-go.mod check still
- *     applies, because that is what every LOCAL run uses.
+ *   - Sibling source (a symlink, or a copy of one): a checkout linked for
+ *     local work on unreleased code, where a link script has replaced the
+ *     published copy with a link to ../parser/ts, so the lockfile is not
+ *     what the TS side loads at all and its version legitimately runs
+ *     ahead of the last publish. The lockfile is not compared against it —
+ *     but the lock-vs-go.mod check still applies, because that is what
+ *     every unlinked run uses. CI clones and links no sibling (admin
+ *     ADR-34), so every CI run is a registry install.
  *     On windows the substitution is a copy even when the log says "linked"
  *     (MSYS `ln -s` copies and exits 0), so lstat alone does not answer
  *     "is this the sibling?" — see isSiblingSource.
@@ -255,7 +257,7 @@ describe('engine pin', () => {
 
   // How the sibling got there is the platform's choice, not a difference the
   // guard should see. On windows there is no symlink to read, so this is the
-  // branch that decides whether CI is green there at all.
+  // branch that decides whether a linked run is green there at all.
   describe('sibling source is recognised however it was substituted', () => {
 
     it('a symlink is sibling source', () => {
@@ -280,7 +282,7 @@ describe('engine pin', () => {
   })
 
   // The other half of the same rule: a guard that fires when it SHOULDN'T is
-  // just as broken, and this is the case CI runs on every push.
+  // just as broken, and this is the case every linked local run is in.
   it('sibling source ahead of the lockfile is not a problem', () => {
     assert.deepEqual(
       enginePinProblems({

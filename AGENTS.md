@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 The shared test-support utilities for the tabnas parser system, published
@@ -83,7 +107,7 @@ sides already matched.
 | `go/` | Go port. Module `github.com/tabnas/support/go`, **no dependencies**. Same files: `escape.go`, `spec.go`, `expect.go`, `runner.go`, `census.go`, plus `support.go` for the package doc, `VERSION` and the pointer helpers. |
 | `go/adder/` | **Separate module** (`github.com/tabnas/support/go/adder`) holding the adder grammar, which needs the parser. **Private**: an internal test module, never tagged or published (see [Release](#release)). |
 | `rs/` | Rust port. Crate `tabnas-support` (library `tabnas_support`), **no required dependencies**: `escape.rs`, `spec.rs`, `expect.rs`, `runner.rs`, `register.rs`, `census.rs`, plus `value.rs`, the fixture data model with its own JSON reader and writer. See [`rs/AGENTS.md`](rs/AGENTS.md). |
-| `rs/adder/` | **Separate crate** (`tabnas-support-adder`) holding the adder grammar, which needs the engine as a sibling checkout (`../../../parser/rs`). |
+| `rs/adder/` | **Separate crate** (`tabnas-support-adder`) holding the adder grammar, which needs the engine, `tabnas-parser` from crates.io. |
 | `test/spec/` | Shared `.tsv` fixtures. See [`test/AGENTS.md`](test/AGENTS.md). |
 | `doc/reference.md` | The fixture format and the full API: TypeScript and Go side by side, then a Rust section. |
 
@@ -238,9 +262,10 @@ Two tags, and each one means something different:
 **`go/adder` gets no tag.** It is a private internal test module, never
 tagged and never published, by the maintainer's decision (admin#19,
 recorded beside the nested-module handling in `admin/publish.sh`). Only
-this repository consumes it: `make test` builds it through its
-`replace github.com/tabnas/support/go => ../`, and CI's `go-adder` job
-through a workspace, both from source. A release moves the support
+this repository consumes it: `make test` and CI's `go-adder` job both
+build it through its `replace github.com/tabnas/support/go => ../`, from
+this checkout's source, with the parser from the module proxy. A release
+moves the support
 `require` in `go/adder/go.mod` (below), so the module keeps building
 against the version being released, and does nothing else to it.
 
@@ -319,16 +344,20 @@ Beyond the org-standard `polyglot-ci.yml` caller, `ci.yml` carries one
 repo-specific job, `go-adder`: the shared workflow runs `go test ./...`
 in `go/` only, and `./...` does not cross a module boundary, so the
 `go/adder` suite — the end-to-end check that the runtimes agree —
-would otherwise silently not run.
+would otherwise silently not run. The caller passes no `deps`, and no
+job clones or links another repository: every dependency comes from
+npm, the Go module proxy and crates.io, at the versions the manifests
+and lockfiles name (admin ADR-34).
 
 Keep that job in step with the Makefile: `make test` and CI must cover
 the same trees. `make test` covers five (`ts/`, `go/`, `go/adder/`,
 `rs/` and `rs/adder/`); `ci.yml` covers the first three, and `rust.yml`
 runs `ci/rust/run.sh` over the other two. `rust.yml` is path-filtered
 (`rs/**`, `test/spec/**`, `ts/package.json`, `ci/rust/**` and itself),
-so a change outside those paths does not run it, and it builds the
-adder crate against parser `main` rather than a release, so an engine
-change can turn it red with nothing changed here.
+so a change outside those paths does not run it. It builds the adder
+crate against the engine release `rs/adder/Cargo.lock` records, from
+crates.io, so an engine change reaches it only by a release and a move
+of that lock.
 
 If a second tabnas repo ever grows a nested module, move the `go-adder`
 job upstream as a `go-test-dirs` input to `polyglot-ci.yml` rather than
@@ -569,8 +598,8 @@ re-dispatch.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives and a workspace. None of it may reach a commit, and
-`git add -A` is how it does:
+`replace` directives, a workspace and a Cargo `path`. None of it may
+reach a commit, and `git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as `replacement
   directory /… does not exist`.
