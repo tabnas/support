@@ -25,18 +25,17 @@ cd go && go build ./... && go test ./...
 cd rs && cargo build --all-targets && cargo test --all-targets
 ```
 
-The TypeScript and Go sides install published packages, `@tabnas/*` from
-the npm registry and `github.com/tabnas/*/go` from the module proxy, so they
-need no other checkout. Sibling checkouts are optional there: to work
-against unreleased siblings, clone them into the same parent directory and
-run admin's `scripts/link.sh`, which links them over
-`ts/node_modules/@tabnas/*` and writes a `go.work` one level up. Never commit
-that wiring. CI builds the siblings named in `.github/workflows/ci.yml`'s
-`deps` from source. The Rust adder crate is the exception:
-`rs/adder/Cargo.toml` takes the engine as a path dependency, so `make build`
-and `make test` need `tabnas/parser` checked out beside this repository. The
-`tabnas-support` crate itself has no tabnas dependency and is on crates.io;
-the adder crate is private (`publish = false`).
+Every side installs published packages, at the versions the manifests and
+lockfiles name: `@tabnas/*` from the npm registry, `github.com/tabnas/*/go`
+from the module proxy, and the engine the Rust adder crate needs,
+`tabnas-parser`, from crates.io. So no side needs another checkout, and CI
+clones none. Sibling checkouts are for local work only: to work against
+unreleased siblings, clone them into the same parent directory and run
+admin's `scripts/link.sh`, which links them over `ts/node_modules/@tabnas/*`
+and writes a `go.work` one level up. Never commit that wiring: a test passed
+against it says nothing of what a consumer installs. The `tabnas-support`
+crate itself has no tabnas dependency and is on crates.io; the adder crate
+is private (`publish = false`).
 
 ## Commit messages
 

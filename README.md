@@ -25,7 +25,7 @@ reads those fixtures.
 |---|---|
 | TypeScript | `@tabnas/support` in [`ts/`](ts/) |
 | Go | `github.com/tabnas/support/go` in [`go/`](go/) |
-| Rust | `tabnas-support` in [`rs/`](rs/) (on crates.io; the fleet's own crates take it by path) |
+| Rust | `tabnas-support` in [`rs/`](rs/) (on crates.io; the fleet's own crates take it from there) |
 
 ## Why
 

@@ -98,14 +98,15 @@ version:
 # Three sites: rs/Cargo.toml, rs/src/lib.rs and rs/adder/Cargo.toml, all
 # three held to ts/package.json by rs/tests/version_test.rs. Each crate's
 # own entry in its Cargo.lock moves too, which is what the cargo metadata
-# runs below are for; that pair is checked by ci/rust/run.sh
-# (check_lock_version), not by the version test. Neither commits nor
-# tags, and neither publishes: release.yml's crates job publishes
-# tabnas-support to crates.io from the release tag, and as the crate has
-# no path dependency it goes up as committed. The adder crate is never
-# published: it takes the engine by path, and it says so with
-# publish = false. The fleet's crates take tabnas-support by path from a
-# sibling checkout, because their committed manifests stay path-only.
+# runs below are for; that pair is checked by ci/rust/run.sh, whose
+# --locked cargo commands refuse a lock that disagrees with its manifest,
+# not by the version test. Neither commits nor tags, and neither
+# publishes: release.yml's crates job publishes tabnas-support to
+# crates.io from the release tag, and as the crate has no path dependency
+# it goes up as committed. The adder crate is never published: it is
+# private test code, and it says so with publish = false. The fleet's
+# crates take tabnas-support from crates.io, at its latest release, so a
+# release of it reaches them by its publication.
 # Only the constants need to stay in step.
 version-rs:
 	@test -n "$(V)" || (echo "Usage: make version-rs V=x.y.z" && exit 1)
