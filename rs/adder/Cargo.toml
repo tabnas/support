@@ -22,12 +22,11 @@ name = "tabnas_support_adder"
 path = "src/lib.rs"
 
 [dependencies]
-# The engine is consumed as a SIBLING CHECKOUT, the standard tabnas
-# development model: clone https://github.com/tabnas/parser next to the
-# support repository. The engine's package is `tabnas-parser` (its library
-# keeps the name `tabnas`); committed manifests stay path-only (admin
-# ADR-21).
-tabnas = { package = "tabnas-parser", path = "../../../parser/rs" }
+# The engine comes from crates.io, at its latest release, and Cargo.lock
+# records the resolution: a committed manifest names published versions
+# (admin ADR-34). The engine's package is `tabnas-parser`; its library
+# keeps the name `tabnas`.
+tabnas = { package = "tabnas-parser", version = "0.12.22" }
 
 [dev-dependencies]
 tabnas-support = { path = "..", features = ["serde_json"] }

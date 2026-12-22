@@ -11,7 +11,7 @@ is specific to these two crates.
 | `Cargo.toml`, `src/` | the `tabnas-support` crate (library `tabnas_support`): `escape.rs`, `spec.rs`, `expect.rs`, `runner.rs`, `register.rs`, `census.rs`, and `value.rs` (the fixture data model with its own JSON reader and writer) |
 | `tests/` | the shared `../test/spec/{util,census,register}` fixtures, the runner's and register's failure behaviour, the census tripwire, the version sites |
 | | `register/divergent.tsv` has an `rs` column beside `ts` and `go`, and `register_test.rs` reads it, so this crate is a runtime OF that register. It also runs the file as the other two columns, which is how one suite covers a mechanism three suites share. The runtimes list is held to the file's header, because an unnamed column is not a runtime and dropping one would pass. |
-| `adder/` | a SEPARATE crate, `tabnas-support-adder`, holding the adder grammar; needs the engine as a sibling checkout (`../../../parser/rs`) and runs `../test/spec/adder` through the runner |
+| `adder/` | a SEPARATE crate, `tabnas-support-adder`, holding the adder grammar; takes the engine, `tabnas-parser`, from crates.io and runs `../test/spec/adder` through the runner |
 | `README.md` | the crate front page, prose-gated |
 
 ## Rule 2 in Rust: no dependencies

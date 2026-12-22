@@ -63,12 +63,12 @@ cargo add --dev tabnas-support --features serde_json
 
 A dev-dependency never reaches a release artifact, which is the same
 guarantee `devDependencies` gives the TypeScript half. The tabnas crates
-themselves take it by path from a sibling checkout instead, because their
-committed manifests stay path-only:
+themselves take it the same way, from crates.io at its latest release,
+because a committed manifest names published versions:
 
 ```toml
 [dev-dependencies]
-tabnas-support = { path = "../../support/rs", features = ["serde_json"] }
+tabnas-support = { version = "0.3.9", features = ["serde_json"] }
 ```
 
 ## What is in it
@@ -127,14 +127,15 @@ crate's own failure-behaviour tests. `register/divergent.tsv` carries an
 `rs` column alongside `ts` and `go`, and this suite reads it, so the
 crate is a runtime of that register rather than a reader of someone
 else's. The [`adder`](adder/) crate runs `../test/spec/adder` through a
-real grammar and needs a sibling checkout of `tabnas/parser`. From the
+real grammar, the engine `tabnas-parser` from crates.io. From the
 repository root, `make test-rs` runs both, and `ci/rust/run.sh` is the
-full gate.
+full gate, with every cargo command `--locked`.
 
 Hosted CI runs `ci/rust/run.sh` through
 [`rust.yml`](../.github/workflows/rust.yml), on a change under `rs/`,
-the shared fixtures, `ci/rust/` or `ts/package.json`, with
-`tabnas/parser` `main` cloned beside this repository.
+the shared fixtures, `ci/rust/` or `ts/package.json`, with every crate
+from crates.io at the version each crate's `Cargo.lock` records, and no
+other repository cloned.
 
 ## License
 

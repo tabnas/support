@@ -26,8 +26,9 @@ the Rust gate script, `rust/run.sh`.
 All four live in `.github/workflows/`:
 
 - **`ci.yml`** — the org-standard thin caller delegating to
-  `tabnas/.github/.github/workflows/polyglot-ci.yml@main` with
-  `deps: "parser"`, plus the repo-specific `go-adder` job described below.
+  `tabnas/.github/.github/workflows/polyglot-ci.yml@main` with no
+  `deps`, so it clones and links no other repository, plus the
+  repo-specific `go-adder` job described below.
 - **`release.yml`** — publishes `@tabnas/support` to npm via GitHub OIDC
   Trusted Publishing, on a `workflow_dispatch` from `main` (the normal
   path, which also writes the release tags) or on a `ts/v*` tag push
@@ -48,10 +49,11 @@ All four live in `.github/workflows/`:
   candidate whenever there is one, names `go/adder` outside a comment.
 
 - **`rust.yml`** — the Rust gate: `ci/rust/run.sh` over the `rs/` crate
-  and the `rs/adder/` crate (formatting, both lockfiles, build, tests,
-  doctests, clippy), under the MSRV toolchain, with `tabnas/parser`
-  `main` cloned as a sibling because the adder crate takes the engine by
-  path. Standalone rather than an arm of `ci.yml`, since the shared
+  and the `rs/adder/` crate (formatting, build, tests, doctests, clippy,
+  every cargo command `--locked` against its crate's lockfile), under
+  the MSRV toolchain, with every crate from crates.io, the adder crate's
+  engine included, and no other repository cloned. Standalone rather
+  than an arm of `ci.yml`, since the shared
   polyglot workflow takes no Rust input. Runs on `rs/**`, `test/spec/**`,
   `ts/package.json`, `ci/rust/**` and its own file.
 
@@ -77,20 +79,20 @@ second job the adder suite does not run at all. That suite is the
 end-to-end check that the runtimes agree, and a test that quietly
 does not run reports a green tick that is a lie.
 
-The job clones `parser` as a sibling and wires it in through a `go.work`,
-so the grammar is tested against parser *source* rather than the
-published module — the same reasoning behind the shared workflow's own
-sibling clones. The workspace also covers the support module itself.
+The job clones nothing and sets up no workspace (`GOWORK=off`): the
+grammar is tested against the parser release `go/adder/go.mod`
+requires, from the module proxy, as a consumer gets it (admin ADR-34),
+and against this checkout's own support module through the `replace`
+in that `go.mod`, which stays inside the repository.
 
 It sets `cache: false` on `setup-go`. The cache step reads
-`$GITHUB_WORKSPACE` directly for a `go.mod` — non-recursively, without
-walking up — and `checkout` puts the repo one level down, so it finds
-nothing and annotates every run with "Restore cache failed". setup-go
+`$GITHUB_WORKSPACE` directly for a `go.mod` — non-recursively — and this
+repository's modules are under `go/`, so it finds nothing and
+annotates every run with "Restore cache failed". setup-go
 catches that and carries on, so it is a warning rather than a failure,
 but a warning that cries wolf on every run is how the real ones get
 ignored. There is little to cache in any case: the support module has no
-dependencies, `go/adder/go.sum` pins exactly one, and the workspace
-overrides it with sibling source.
+dependencies, and `go/adder/go.sum` pins exactly one.
 
 This lives in the caller rather than as an input to the shared workflow
 because no other tabnas repo has a nested module. If a second one
@@ -100,8 +102,7 @@ it.
 ## Note
 
 Most CI behaviour (the OS matrix, Node and Go versions, `core.autocrlf
-false`, the sibling-linking that makes cross-repo changes testable
-before release) lives in the shared reusable workflow — change it in
+false`) lives in the shared reusable workflow — change it in
 `tabnas/.github` rather than adding a local override.
 
 Everything CI runs is runnable locally except `deps-gate.yml`, whose script

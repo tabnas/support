@@ -10,11 +10,12 @@ on:
     branches: [ main ]
   pull_request:
 
+# No `deps`: the shared workflow clones and links no other repository, so
+# every dependency comes from npm and the Go module proxy, at the version
+# this repository's manifests name, as a consumer gets it (admin ADR-34).
 jobs:
   ci:
     uses: tabnas/.github/.github/workflows/polyglot-ci.yml@main
-    with:
-      deps: "parser"
 
   # The shared workflow tests `go test ./...` in go/ only. go/adder is a
   # SEPARATE module (that is what keeps the support module
@@ -33,60 +34,41 @@ jobs:
         os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
 
+    # No workspace anywhere: go/adder builds against the parser release
+    # its go.mod requires, from the module proxy, and against this
+    # checkout's own support module through its in-repo replace.
+    env:
+      GOWORK: "off"
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          path: support
 
       # cache: false is deliberate. setup-go's cache step looks for a
-      # go.mod in $GITHUB_WORKSPACE — non-recursively, no parent walk —
-      # and checkout puts this repo one level down, so it finds nothing
-      # and annotates every run with "Restore cache failed". That is a
+      # go.mod in $GITHUB_WORKSPACE — non-recursively — and this
+      # repository's modules are under go/, so it finds nothing and
+      # annotates every run with "Restore cache failed". That is a
       # warning, not a failure (setup-go catches it), but a warning that
       # cries wolf on every run is how the real ones get ignored.
       #
       # There is also next to nothing to cache: the support module has no
-      # dependencies at all, and go/adder/go.sum pins exactly one. The
-      # workspace below overrides it with sibling source regardless.
+      # dependencies at all, and go/adder/go.sum pins exactly one.
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e  # v7.0.0
         with:
           go-version: "1.24"
           cache: false
 
-      # Cloned as a sibling and wired in through the workspace below, so
-      # the adder grammar is tested against parser SOURCE rather than the
-      # published module. Testing against the release would mean a
-      # breaking engine change could not be caught until after it shipped
-      # — which is the whole reason the shared workflow clones siblings.
-      - name: Clone tabnas dependencies
-        run: git clone --depth 1 https://github.com/tabnas/parser.git parser
-
-      # Mirrors the shared workflow's go job: a workspace over every
-      # module in the tree. It also covers the support module itself,
-      # whose version go/adder/go.mod requires may not be published yet
-      # (the local `replace` handles that outside CI).
-      - name: Set up go workspace
-        run: |
-          set -e
-          go work init
-          for gm in $(find . -name go.mod -not -path '*/vendor/*' -not -path '*/node_modules/*'); do
-            go work use "$(dirname "$gm")"
-          done
-          go work edit -json | head -40
-
       - name: Build
-        working-directory: support/go/adder
+        working-directory: go/adder
         run: go build ./...
 
       - name: Test
-        working-directory: support/go/adder
+        working-directory: go/adder
         run: go test -v ./...
 
       # gofmt and vet over both modules. Cheap, and the kind of thing
       # that rots quietly when only one module is checked.
       - name: Vet and format
-        working-directory: support
         run: |
           set -e
           test -z "$(gofmt -l go)" || (gofmt -l go && echo 'gofmt: files need formatting' && exit 1)
